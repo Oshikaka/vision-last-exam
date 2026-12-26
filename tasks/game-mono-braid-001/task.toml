@@ -7,8 +7,8 @@ artifacts = [
 [task]
 name = "vle/game-mono-braid-001"
 version = "0.1.0"
-description = "Track five same-color cords through a braid in a computer-rendered video and report the upper cord at every crossing"
-keywords = ["vle", "superhuman-vision", "mono-braid", "identity-tracking", "D08", "game"]
+description = "Rebuild a braid of five same-color cords seen only through a narrow slot in a computer-rendered video, and report the upper cord at every crossing"
+keywords = ["vle", "superhuman-vision", "mono-braid", "slit-viewing", "identity-tracking", "D08", "game"]
 
 [metadata]
 benchmark = "Vision's Last Exam (VLE)"
@@ -22,7 +22,7 @@ face_policy = "strict_zero_face"
 audio_removed = true
 video_resolution = "1920x1080"
 video_fps = 30.0
-video_duration_sec = 45.233
+video_duration_sec = 95.333
 reward_rule = "binary pass/fail {0, 1}: 1 iff the tail order and the full list of upper cords both match exactly"
 
 [agent]

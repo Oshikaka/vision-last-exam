@@ -4,27 +4,31 @@ This folder contains the answer and is not part of the solver's environment. **T
 
 ## What happens in the video
 
-The numbers read **3, 2, 1, 4, 5** from left to right. A cover then slides over them. The hands make 48 moves: 40 crossings and 8 feints, in which two cords are moved and put back. After every move, feints included, the braid is pulled up under the cover by a varying amount. The tails end as **2, 4, 5, 1, 3**.
+A finished braid of five identical cords is pulled up behind a board. A slot 20 pixels high shows it. One crossing takes 156 pixels of braid, so no frame shows a whole crossing. The numbers on the board read **2, 4, 1, 5, 3** and give the cord order in the first frame.
 
-`plan.json` holds the move list. `python3 plan.py --check` replays it and compares the result with `tests/gt.json`. The list is random, so no regular braid pattern gives the answer. No crossing simply unwinds an earlier one.
+The braid has 56 crossings in 44 rows. Twelve rows hold two crossings side by side. The braid slips back down 12 times, and 16 rows pass the slot three times. The cords end as **5, 3, 2, 4, 1**.
+
+`plan.json` holds the crossings. `python3 plan.py --check` replays them and compares the result with `tests/gt.json`. The braid is random, and no crossing simply unwinds an earlier one.
 
 ## Why the whole video is needed
 
-- **No single frame is enough.** Finished braid goes under the cover. The last frame shows the loose ends, but no crossings.
-- **The hands cover each crossing while it is made.** It is open to view only between the hands letting go and the braid moving under the cover.
-- **Feints look like crossings** until the hands let go. Counting hand movements gives 48, not 40.
+- **No frame is enough.** The braid has to be rebuilt from thin strips seen at different times.
+- **The speed changes.** Equal time steps are not equal lengths of braid.
+- **Slips repeat crossings.** Stacking strips in time order shows some crossings three times, and the middle one is upside down. The direction of movement has to be measured.
 - **Errors carry forward.** One missed or misread crossing changes the cord numbers after it.
 - **The cords match.** They have the same color, width and twist.
 
 ## Why the answer is recoverable
 
-`recover.py` reads the video and the starting label order, which a person reads from the first second. It never opens `plan.json` or `gt.json`:
+`recover.py` reads the video and the printed numbers, which a person reads by eye. It never opens `plan.json` or `gt.json`:
 
 ```bash
-FFMPEG=ffmpeg python3 recover.py ../environment/assets/input.mp4 32145
+FFMPEG=ffmpeg python3 recover.py ../environment/assets/input.mp4 24153 --sheet braid.png
 ```
 
-It finds all 40 crossings and gives the exact answer. `recovered.jpg` shows the frame it used for each one, and the upper cord is clear in every tile. By its strict test (whole crossing centre visible, bare table below it, no hand nearby), each crossing is open for 2 to 5 frames at 30 fps, most often 3 or 4.
+It removes the camera drift, measures the movement between neighboring frames from the part of the slot they share, and puts every strip at its place on the braid. It then finds all 56 crossings and gives the exact answer. `recovered.jpg` is the braid it rebuilt, in six columns from left to right. The upper cord is clear at every crossing.
+
+The braid never moves more than 9.5 pixels between frames, so neighboring frames always share about half of the slot.
 
 ## Rendering
 
@@ -32,25 +36,29 @@ It finds all 40 crossings and gives the exact answer. `recovered.jpg` shows the 
 FFMPEG=ffmpeg WORKERS=16 python3 render.py OUT_DIR
 ```
 
-`render.py` needs numpy and OpenCV. It writes `input.mp4` (1920x1080, 30 fps, 45.2 s, H.264, no audio) and `truth.json`, which holds the answer and is not committed. The motion is a hand-written model, not a physics simulation.
+`render.py` needs numpy and OpenCV. It writes `input.mp4` (1920x1080, 30 fps, 95.3 s, H.264, no audio), plus `truth.json` and `braid.png`, which hold the answer and are not committed. The motion is a hand-written model, not a physics simulation.
 
 ## Evidence
 
 | Item | Result |
 | :--- | :--- |
-| Move list replayed against `gt.json` | matches |
-| Answer recovered from the committed video | exact match, 40 of 40 crossings |
-| Blind model attempt | **solved** by Claude Sonnet 5.6 (see below) |
+| Braid replayed against `gt.json` | matches |
+| Answer recovered from the committed video | exact match, 56 of 56 crossings |
+| Blind model attempts | **solved** by both models tried (see below) |
 | Blind attempt by a person | not done |
 | Harbor oracle and nop in Docker | not run locally, left to CI |
 
-## Blind model attempt
+## Earlier version
 
-One agent running Claude Sonnet 5.6 received only `instruction.md`, `input.mp4`, Python with OpenCV, and ffmpeg. It gave the exact answer after about 11 short scripts and 10 image views. For each move it found the frame where the hands were furthest back, then read one crop just below the cover. Its log shows no access to the answer files. It ran on the authoring machine, not in an airgapped container.
+An earlier render showed two hands making 40 crossings above a cover. Claude Sonnet 5.6 solved it blind, because one good frame per move was enough. This version removes that shortcut.
 
-## Known limits
+## Blind model attempts
 
-- One well-chosen frame per move is enough to read each crossing.
+Two agents each received only `instruction.md`, `input.mp4`, Python with OpenCV, and ffmpeg. They ran on the authoring machine, not in an airgapped container. Their logs show no access to the answer files.
 
-- A rendered scene is cleaner than a filmed one: even light, identical cords and no slack.
-- Because the cover edge is fixed, a solver that writes code can check the same strip in every frame, as `recover.py` does.
+| Model | Result | Effort |
+| :--- | :--- | :--- |
+| Claude Opus 5.6 | **exact answer** | about 6 scripts, 9 image views |
+| Claude Sonnet 5.6 | **exact answer** | about 28 script runs, 15 image views |
+
+Both measured the movement between frames, stitched the strips into one picture of the braid and read that picture. The slot view stops a solver that only looks at frames, but not one that writes code. There is no evidence yet of a frontier model failing this task.
