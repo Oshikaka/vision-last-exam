@@ -1,0 +1,42 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/game-mono-braid-001"
+version = "0.1.0"
+description = "Track five same-color cords through a braid in a computer-rendered video and report the upper cord at every crossing"
+keywords = ["vle", "superhuman-vision", "mono-braid", "identity-tracking", "D08", "game"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D08 Games & Magic"
+capability = "II. Hyper-Capacity"
+modality = "silent_video"
+source_platform = "synthetic_render"
+source_id = "mono_braid_synthetic_001"
+source_license = "Original-Synthetic-CC-BY-4.0"
+face_policy = "strict_zero_face"
+audio_removed = true
+video_resolution = "1920x1080"
+video_fps = 30.0
+video_duration_sec = 45.233
+reward_rule = "binary pass/fail {0, 1}: 1 iff the tail order and the full list of upper cords both match exactly"
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
